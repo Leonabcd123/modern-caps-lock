@@ -16,7 +16,7 @@
   "devDependencies": {
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
-    "lint-staged": "^17.0.8",
+    "lint-staged": "^17.6.3",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2008",
