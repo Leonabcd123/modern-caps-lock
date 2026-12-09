@@ -23,6 +23,8 @@ if (os !== "Unknown") {
   // All events that fire a MouseEvent (or events that inherit from MouseEvent, such as WheelEvent) for which we want to update capsState.
   const mouseEventsToUpdateOn = ["mousedown", "mousemove", "wheel"] as const;
 
+  let lastEventTimestamp = 0;
+
   type HandlerResult = boolean | null;
   type Handler<E extends KeyboardEvent | MouseEvent> = (
     event: E,
@@ -154,7 +156,9 @@ if (os !== "Unknown") {
    * Sets the Caps Lock state and calls the previously provided callback function if Caps Lock
    * state has changed.
    */
-  function setCapsState(newCapsState: HandlerResult): void {
+  function setCapsState(newCapsState: HandlerResult, timestamp: number): void {
+    if (timestamp < lastEventTimestamp) return;
+    lastEventTimestamp = timestamp;
     if (newCapsState === null || newCapsState === capsState) return;
 
     capsState = newCapsState;
@@ -166,7 +170,7 @@ if (os !== "Unknown") {
       document.addEventListener(
         eventType,
         (event) => {
-          setCapsState(onMouse(event));
+          setCapsState(onMouse(event), event.timeStamp);
         },
         { passive: true },
       );
@@ -185,7 +189,7 @@ if (os !== "Unknown") {
        * See https://github.com/microsoft/monaco-editor/issues/4325
        */
       if (!(event instanceof KeyboardEvent)) return;
-      setCapsState(handler(event));
+      setCapsState(handler(event), event.timeStamp);
     });
   }
 

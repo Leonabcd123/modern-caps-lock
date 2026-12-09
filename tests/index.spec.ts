@@ -50,6 +50,13 @@ function mouseEvent(
   return event;
 }
 
+function setEventTimestamp(event: Event, timestamp: number): Event {
+  Object.defineProperty(event, "timeStamp", {
+    value: timestamp,
+  });
+  return event;
+}
+
 function dispatch(event: Event): void {
   document.dispatchEvent(event);
 }
@@ -126,6 +133,103 @@ describe("caps-lock-state", () => {
 
       expect(cb1).toHaveBeenCalledWith(true);
       expect(cb2).toHaveBeenCalledWith(true);
+    });
+  });
+
+  describe("event ordering", () => {
+    let isCapsLockOn: ModuleExports["isCapsLockOn"];
+    let onCapsLockChange: ModuleExports["onCapsLockChange"];
+
+    beforeEach(async () => {
+      ({ isCapsLockOn, onCapsLockChange } = await loadModule("Windows"));
+    });
+
+    it("ignores an older mouse event arriving after a newer keyboard event", () => {
+      dispatch(
+        setEventTimestamp(
+          keyEvent("keydown", { key: "a", capsLock: true }),
+          200,
+        ),
+      );
+      expect(isCapsLockOn()).toBe(true);
+
+      dispatch(setEventTimestamp(mouseEvent("mousedown", false), 100));
+
+      expect(isCapsLockOn()).toBe(true);
+    });
+
+    it("ignores an older keyboard event arriving after a newer mouse event", () => {
+      dispatch(setEventTimestamp(mouseEvent("mousedown", true), 200));
+      expect(isCapsLockOn()).toBe(true);
+
+      dispatch(
+        setEventTimestamp(
+          keyEvent("keyup", { key: "a", capsLock: false }),
+          100,
+        ),
+      );
+
+      expect(isCapsLockOn()).toBe(true);
+    });
+
+    it("processes events with identical timestamps", () => {
+      dispatch(
+        setEventTimestamp(
+          keyEvent("keydown", { key: "a", capsLock: true }),
+          100,
+        ),
+      );
+      expect(isCapsLockOn()).toBe(true);
+
+      dispatch(setEventTimestamp(mouseEvent("mousedown", false), 100));
+
+      expect(isCapsLockOn()).toBe(false);
+    });
+
+    it("does not invoke callbacks when an older event is ignored", () => {
+      const cb = vi.fn();
+      onCapsLockChange(cb);
+
+      dispatch(
+        setEventTimestamp(
+          keyEvent("keydown", { key: "a", capsLock: true }),
+          200,
+        ),
+      );
+
+      expect(cb).toHaveBeenCalledTimes(1);
+      expect(cb).toHaveBeenLastCalledWith(true);
+
+      dispatch(setEventTimestamp(mouseEvent("mousedown", false), 100));
+
+      expect(isCapsLockOn()).toBe(true);
+      expect(cb).toHaveBeenCalledTimes(1);
+    });
+
+    it("advances the timestamp even when an event doesn't change the state", () => {
+      dispatch(
+        setEventTimestamp(
+          keyEvent("keydown", { key: "a", capsLock: true }),
+          100,
+        ),
+      );
+      expect(isCapsLockOn()).toBe(true);
+
+      dispatch(
+        setEventTimestamp(
+          keyEvent("keydown", { key: "a", capsLock: true }),
+          200,
+        ),
+      );
+
+      dispatch(
+        setEventTimestamp(
+          keyEvent("keydown", { key: "a", capsLock: false }),
+          150,
+        ),
+      );
+
+      expect(isCapsLockOn()).toBe(true);
     });
   });
 
