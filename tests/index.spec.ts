@@ -233,6 +233,45 @@ describe("caps-lock-state", () => {
     });
   });
 
+  describe("listeners are not blocked by stopPropagation", () => {
+    let isCapsLockOn: ModuleExports["isCapsLockOn"];
+    let blocker: (event: Event) => void;
+    const blockedTypes = ["keydown", "keyup", "mousedown"];
+
+    beforeEach(async () => {
+      ({ isCapsLockOn } = await loadModule("Windows"));
+      blocker = (event) => event.stopPropagation();
+      blockedTypes.forEach((type) =>
+        document.body.addEventListener(type, blocker),
+      );
+    });
+
+    afterEach(() => {
+      blockedTypes.forEach((type) =>
+        document.body.removeEventListener(type, blocker),
+      );
+    });
+
+    it("still updates state from a keydown whose propagation is stopped on the way up", () => {
+      document.body.dispatchEvent(
+        keyEvent("keydown", { key: "a", capsLock: true }),
+      );
+      expect(isCapsLockOn()).toBe(true);
+    });
+
+    it("still updates state from a keyup whose propagation is stopped on the way up", () => {
+      document.body.dispatchEvent(
+        keyEvent("keyup", { key: "a", capsLock: true }),
+      );
+      expect(isCapsLockOn()).toBe(true);
+    });
+
+    it("still updates state from a mouse event whose propagation is stopped on the way up", () => {
+      document.body.dispatchEvent(mouseEvent("mousedown", true));
+      expect(isCapsLockOn()).toBe(true);
+    });
+  });
+
   describe("Windows", () => {
     let isCapsLockOn: ModuleExports["isCapsLockOn"];
 

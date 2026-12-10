@@ -175,7 +175,7 @@ if (os !== "Unknown") {
         (event) => {
           handleEvent(onMouse, event);
         },
-        { passive: true },
+        { passive: true, capture: true },
       );
     });
   }
@@ -184,16 +184,20 @@ if (os !== "Unknown") {
     type: "keydown" | "keyup",
     handler: Handler<KeyboardEvent>,
   ): void {
-    document.addEventListener(type, (event: Event) => {
-      /*
-       * Autofill in Chrome/Edge can send a keydown/keyup event of type Event that
-       * will still trigger the keydown/keyup event listener, but we only care about
-       * keyboard events.
-       * See https://github.com/microsoft/monaco-editor/issues/4325
-       */
-      if (!(event instanceof KeyboardEvent)) return;
-      handleEvent(handler, event);
-    });
+    document.addEventListener(
+      type,
+      (event: Event) => {
+        /*
+         * Autofill in Chrome/Edge can send a keydown/keyup event of type Event that
+         * will still trigger the keydown/keyup event listener, but we only care about
+         * keyboard events.
+         * See https://github.com/microsoft/monaco-editor/issues/4325
+         */
+        if (!(event instanceof KeyboardEvent)) return;
+        handleEvent(handler, event);
+      },
+      { capture: true },
+    );
   }
 
   addKeyboardListener("keydown", onKeydown);
