@@ -510,6 +510,28 @@ describe("caps-lock-state", () => {
       expect(isCapsLockOn()).toBe(true);
     });
 
+    it("does not run Linux handler side effects for a stale CapsLock keydown", () => {
+      dispatch(setEventTimestamp(mouseEvent("mousedown", true), 200));
+      expect(isCapsLockOn()).toBe(true);
+
+      // Stale keydown that would arm the deferred-disable flag (modifier reads true)
+      dispatch(
+        setEventTimestamp(
+          keyEvent("keydown", { key: "CapsLock", capsLock: true }),
+          100,
+        ),
+      );
+
+      // Fresh keyup should NOT disable, since the stale keydown must have been ignored
+      dispatch(
+        setEventTimestamp(
+          keyEvent("keyup", { key: "CapsLock", capsLock: true }),
+          300,
+        ),
+      );
+      expect(isCapsLockOn()).toBe(true);
+    });
+
     it("updates state from mouse events", () => {
       expectMouseEventsToUpdateState(isCapsLockOn);
     });
