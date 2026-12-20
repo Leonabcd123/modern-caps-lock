@@ -4,6 +4,12 @@
   "description": "A package that allows you to check whether caps lock is active or not",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    }
+  },
   "type": "module",
   "sideEffects": true,
   "files": [
